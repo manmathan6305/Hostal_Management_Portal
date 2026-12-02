@@ -45,7 +45,6 @@ const formatRoomType = (roomType?: string) => {
 
 export default function StudentDashboard() {
   const [dashboard, setDashboard] = useState<any>(null);
-  const [applications, setApplications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -53,19 +52,12 @@ export default function StudentDashboard() {
     setLoading(true);
     setError('');
     try {
-      const [dashboardRes, applicationsRes] = await Promise.all([
-        studentApi.getDashboard(),
-        studentApi.getApplications()
-      ]);
+      const dashboardRes = await studentApi.getDashboard();
 
       if (!dashboardRes?.success) {
         setError(dashboardRes?.message || 'Failed to load dashboard.');
       } else {
         setDashboard(dashboardRes);
-      }
-
-      if (applicationsRes?.success) {
-        setApplications(applicationsRes.applications || []);
       }
     } catch (e) {
       setError('Failed to connect to server.');
