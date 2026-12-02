@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import { useEffect, useState } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { authApi } from '@/lib/api';
@@ -23,7 +24,6 @@ export default function Register() {
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
-    role: 'STUDENT',
     password: '',
     confirmPassword: ''
   });
@@ -60,7 +60,7 @@ export default function Register() {
     sessionStorage.setItem('userName', session.fullName || '');
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
@@ -80,7 +80,6 @@ export default function Register() {
         fullName: formData.fullName,
         email: formData.email,
         password: formData.password,
-        role: formData.role,
       });
 
       if (response.success) {
@@ -101,7 +100,12 @@ export default function Register() {
         setError(response.message || 'Registration failed');
       }
     } catch (err) {
-      setError('Registration failed. Please check if the server is running.');
+      if (isAxiosError<{ message?: string }>(err) && !err.response) {
+        setError('Could not reach the server. Please try again in a moment.');
+      } else {
+        const message = isAxiosError<{ message?: string }>(err) && err.response?.data?.message;
+        setError(typeof message === 'string' && message ? message : 'Could not create your account. Please try again.');
+      }
     } finally {
       setLoading(false);
     }
@@ -282,7 +286,9 @@ export default function Register() {
 
             <div className="w-full bg-[#071a34]/85 p-8 text-[#f3fbff] md:w-[62%] md:max-h-[calc(100vh-3rem)] md:overflow-y-auto md:p-12">
               <h1 className="mb-2 text-5xl font-bold">Create Account</h1>
-              <p className="mb-6 text-2xl text-[#b9d4ef]">Register a new account to get started</p>
+              <p className="mb-2 text-2xl text-[#b9d4ef]">Register a student account</p>
+
+              <p className="mb-6 text-sm text-[#b9d4ef]">Need a warden or staff account? Ask your hostel administrator to create one.</p>
 
             {error && (
               <div className="mb-6 rounded-lg border border-red-300/70 bg-red-200/10 p-4 text-sm text-red-100" role="alert">
@@ -321,36 +327,19 @@ export default function Register() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-[#e7f4ff]" htmlFor="role">Role</label>
-                  <select
-                    id="role"
-                    name="role"
-                    value={formData.role}
-                    onChange={handleChange}
-                    className="input-glass w-full rounded-lg px-4 py-3 text-base outline-none transition-all focus:border-sky-300 focus:ring-2 focus:ring-sky-400/20"
-                  >
-                    <option value="STUDENT">Student</option>
-                    <option value="WARDEN">Warden</option>
-                    <option value="STAFF">Staff</option>
-                    <option value="ADMIN">Admin</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-[#e7f4ff]" htmlFor="password">Password</label>
-                  <input
-                    type="password"
-                    id="password"
-                    name="password"
-                    value={formData.password}
-                    onChange={handleChange}
-                    className="input-glass w-full rounded-lg px-4 py-3 text-base outline-none transition-all focus:border-sky-300 focus:ring-2 focus:ring-sky-400/20"
-                    placeholder="••••••••"
-                    autoComplete="new-password"
-                    required
-                  />
-                </div>
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-[#e7f4ff]" htmlFor="password">Password</label>
+                <input
+                  type="password"
+                  id="password"
+                  name="password"
+                  value={formData.password}
+                  onChange={handleChange}
+                  className="input-glass w-full rounded-lg px-4 py-3 text-base outline-none transition-all focus:border-sky-300 focus:ring-2 focus:ring-sky-400/20"
+                  placeholder="••••••••"
+                  autoComplete="new-password"
+                  required
+                />
               </div>
 
               <div>
