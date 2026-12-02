@@ -5,7 +5,7 @@ const GoogleStrategy = require('passport-google-oauth20').Strategy;
 const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 const Student = require('../models/Student');
-const { generateToken, verifyToken } = require('../middleware/auth');
+const { generateToken, verifyToken, isAdmin } = require('../middleware/auth');
 
 const stripTrailingSlash = (value) => String(value || '').replace(/\/+$/, '');
 
@@ -286,7 +286,7 @@ router.post('/login', async (req, res) => {
       });
     }
 
-    if (!user.password && !user.googleId) {
+    if (!user.password) {
       return res.json({
         success: false,
         message: 'Account has no password set. Use Google login.',
@@ -300,7 +300,7 @@ router.post('/login', async (req, res) => {
 
     if (user.password) {
       const isMatch = await bcrypt.compare(password, user.password).catch(() => false);
-      const isLegacyPlainMatch = user.password === password;
+      const isLegacyPlainMatch = !/^\$2[aby]\$/.test(user.password) && user.password === password;
       if (!isMatch && !isLegacyPlainMatch) {
         return res.json({
           success: false,
@@ -356,7 +356,10 @@ router.post('/login', async (req, res) => {
 });
 
 // POST /api/auth/register
-router.post('/register', async (req, res) => {
+router.post('/register', (req, res, next) => {
+  if (!req.body.role || req.body.role === 'STUDENT') return next();
+  return verifyToken(req, res, () => isAdmin(req, res, next));
+}, async (req, res) => {
   try {
     const { fullName, email, password, role, staffRole, phone } = req.body;
     
@@ -409,7 +412,7 @@ router.post('/register', async (req, res) => {
 });
 
 // GET /api/auth/users
-router.get('/users', async (req, res) => {
+router.get('/users', verifyToken, isAdmin, async (req, res) => {
   try {
     const users = await User.findAll({
       attributes: ['id', 'fullName', 'email', 'role', 'staffRole', 'phone', 'gender', 'googleId', 'isActive', 'createdAt', 'updatedAt']

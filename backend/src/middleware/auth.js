@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const { useLowercaseTables } = require('../config/database');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'hostel_management_secret_key_2024';
 
@@ -9,7 +10,8 @@ const generateToken = (user) => {
       id: user.id,
       email: user.email,
       role: user.role,
-      fullName: user.fullName
+      fullName: user.fullName,
+      userTable: useLowercaseTables ? 'users' : 'Users'
     },
     JWT_SECRET,
     { expiresIn: '24h' }
@@ -31,6 +33,10 @@ const verifyToken = (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
+    // Numeric IDs can refer to different accounts in the two schemas.
+    if ((decoded.userTable || 'Users') !== (useLowercaseTables ? 'users' : 'Users')) {
+      return res.status(401).json({ message: 'Please sign in again.' });
+    }
     req.user = decoded;
     next();
   } catch (error) {

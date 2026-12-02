@@ -48,4 +48,16 @@ const sequelize = new Sequelize(
   }
 );
 
-module.exports = { sequelize, Sequelize };
+const useLowercaseTables = parseBoolean(process.env.DB_LOWERCASE_TABLES);
+if (useLowercaseTables) {
+  sequelize.addHook('beforeDefine', (attributes, options) => {
+    options.tableName = (options.tableName || options.name.plural).toLowerCase();
+    for (const attribute of Object.values(attributes)) {
+      if (typeof attribute.references?.model === 'string') {
+        attribute.references.model = attribute.references.model.toLowerCase();
+      }
+    }
+  });
+}
+
+module.exports = { sequelize, Sequelize, useLowercaseTables };
